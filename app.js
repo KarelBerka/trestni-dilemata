@@ -26,7 +26,9 @@
     // Globální agregované skóre veřejnosti ze Supabase
     globalScores: {},
     totalGlobalVotes: 0,
-    history: []
+    history: [],
+    sessionVotes: 0,
+    sessionCompleted: false
   };
 
   // Získání nebo vytvoření unikátního anonymního ID session uživatele
@@ -453,6 +455,13 @@
     state.isRevealed = true;
     state.userChoiceId = selectedCrimeId;
     state.totalDilemmasAnswered++;
+    state.sessionVotes++;
+    if (state.sessionVotes === 1) {
+      window.GameAnalytics && window.GameAnalytics.start("duel");
+    } else if (state.sessionVotes === 5 && !state.sessionCompleted) {
+      state.sessionCompleted = true;
+      window.GameAnalytics && window.GameAnalytics.complete("duel");
+    }
 
     const [crimeA, crimeB] = state.currentPair;
     const selectedCrime = crimeA.id === selectedCrimeId ? crimeA : crimeB;
@@ -1198,6 +1207,10 @@
       renderCatalogView();
     } else if (targetTabId === "view-profile") {
       renderProfileView();
+      if (state.sessionVotes > 0 && !state.sessionCompleted) {
+        state.sessionCompleted = true;
+        window.GameAnalytics && window.GameAnalytics.complete("duel");
+      }
     }
   }
 
@@ -1371,6 +1384,8 @@
     state.totalDilemmasAnswered = 0;
     state.agreedWithLawCount = 0;
     state.agreedWithCourtsCount = 0;
+    state.sessionVotes = 0;
+    state.sessionCompleted = false;
     state.userScores = {};
     window.CRIMES_DATA.forEach(crime => {
       const baseElo = (window.DEFAULT_CRIME_SCORES && window.DEFAULT_CRIME_SCORES[crime.id]) 
